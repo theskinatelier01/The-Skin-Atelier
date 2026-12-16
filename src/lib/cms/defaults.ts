@@ -285,8 +285,7 @@ export const DEFAULT_SERVICES: Service[] = [
     recommendedSessions: "A course of 3–4 sessions, 4 weeks apart",
     coverImageUrl: "/images/services/prp-therapy.webp",
     variants: [
-      { name: "PRP — Face", price: 12000 },
-      { name: "PRP — Scalp", price: 12000 },
+      { name: "PRP (Face or Scalp)", price: 12000 },
       { name: "PRP + Microneedling", price: 15000 },
     ],
     price: 12000,

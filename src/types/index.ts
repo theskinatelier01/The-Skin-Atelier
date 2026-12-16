@@ -157,7 +157,7 @@ export interface ServiceFaq {
 
 /**
  * A bookable option within a treatment — an area ("Upper Lip"), a tier
- * ("Platinum HydraFacial") or a course ("Full Body — 5 Sessions").
+ * ("Signature HydraFacial") or a course ("Full Body — 5 Sessions").
  *
  * `price` is optional because most areas are quoted at consultation; where it
  * is set it overrides the parent service's "from" price for that option.

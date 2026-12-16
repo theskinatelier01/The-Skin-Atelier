@@ -19,8 +19,12 @@ service firebase.storage {
 
     function signedIn() { return request.auth != null; }
     function role() { return request.auth.token.role; }
-    function hasRole(roles) { return signedIn() && role() in roles; }
-    function isStaff() { return signedIn() && role() != null; }
+    // A deactivated user keeps their role claim, so check the user record too.
+    function isActiveUser() {
+      return firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.get('isActive', true) != false;
+    }
+    function hasRole(roles) { return signedIn() && role() in roles && isActiveUser(); }
+    function isStaff() { return signedIn() && role() != null && isActiveUser(); }
     function isAdmin() { return hasRole(['SUPER_ADMIN', 'ADMIN']); }
     function isClinical() { return hasRole(['SUPER_ADMIN', 'ADMIN', 'DOCTOR']); }
     function isMarketing() { return hasRole(['SUPER_ADMIN', 'ADMIN', 'MARKETING_MANAGER']); }

@@ -168,13 +168,28 @@ export function breadcrumbSchema(trail: { name: string; url: string }[]) {
   };
 }
 
+/**
+ * Serialises structured data for an inline <script>. JSON.stringify leaves `<`
+ * alone, so a CMS value containing `</script>` would close the tag and let the
+ * rest run as HTML; escaping `<`, `>` and `&` keeps the JSON identical to a
+ * parser while making it inert in the page.
+ */
+export function serializeJsonLd(data: unknown): string {
+  return JSON.stringify(data)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026")
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
+}
+
 /** Renders a JSON-LD block. Returns null for empty schemas so callers can inline it. */
 export function JsonLd({ data }: { data: unknown }) {
   if (!data) return null;
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
+      dangerouslySetInnerHTML={{ __html: serializeJsonLd(data) }}
     />
   );
 }

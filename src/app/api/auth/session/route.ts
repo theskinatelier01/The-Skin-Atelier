@@ -45,6 +45,8 @@ export async function POST(request: NextRequest) {
 
     const user = userSnap.data() as { role: Role; isActive?: boolean };
     if (user.isActive === false) {
+      // Cut off any refresh token the deactivated user still holds.
+      await adminAuth().revokeRefreshTokens(decoded.uid).catch(() => undefined);
       return NextResponse.json({ error: "This account has been deactivated." }, { status: 403 });
     }
 
@@ -85,7 +87,17 @@ export async function POST(request: NextRequest) {
 }
 
 /** Sign out: revoke refresh tokens so the session cannot be resurrected. */
-export async function DELETE() {
+export async function DELETE(request: NextRequest) {
+  const session = request.cookies.get(SESSION_COOKIE)?.value;
+  if (session && isAdminConfigured) {
+    try {
+      const decoded = await adminAuth().verifySessionCookie(session);
+      await adminAuth().revokeRefreshTokens(decoded.sub);
+    } catch {
+      // An expired or invalid cookie has nothing left to revoke.
+    }
+  }
+
   const response = NextResponse.json({ ok: true });
   response.cookies.set(SESSION_COOKIE, "", { httpOnly: true, path: "/", maxAge: 0 });
   return response;

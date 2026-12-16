@@ -180,8 +180,8 @@ export function BookingForm({
           label="Preferred time"
           placeholder="No preference"
           options={[
-            { value: "Early afternoon (13:00 – 15:00)", label: "Early afternoon (13:00 – 15:00)" },
-            { value: "Late afternoon (15:00 – 17:30)", label: "Late afternoon (15:00 – 17:30)" },
+            { value: "Early afternoon (14:00 – 16:00)", label: "Early afternoon (14:00 – 16:00)" },
+            { value: "Late afternoon (16:00 – 17:30)", label: "Late afternoon (16:00 – 17:30)" },
             { value: "Evening (17:30 – 20:00)", label: "Evening (17:30 – 20:00)" },
           ]}
         />

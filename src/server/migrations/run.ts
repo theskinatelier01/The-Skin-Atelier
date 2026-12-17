@@ -7,6 +7,8 @@ import {
   HIDE_PLACEHOLDERS_MIGRATION_ID,
   hidePlaceholderTestimonials,
   runGoogleProfileSync,
+  setNewTreatmentImages,
+  TREATMENT_IMAGES_MIGRATION_ID,
 } from "./google-profile-sync";
 
 const MIGRATIONS = "migrations";
@@ -20,6 +22,7 @@ type Migration = {
 const PENDING: Migration[] = [
   { id: GOOGLE_SYNC_MIGRATION_ID, run: runGoogleProfileSync },
   { id: HIDE_PLACEHOLDERS_MIGRATION_ID, run: hidePlaceholderTestimonials },
+  { id: TREATMENT_IMAGES_MIGRATION_ID, run: setNewTreatmentImages },
 ];
 
 /**

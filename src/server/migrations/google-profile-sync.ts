@@ -241,3 +241,31 @@ export async function setNewTreatmentImages(db: Firestore, { apply, log = () => 
   }
   return changes;
 }
+
+export const CLOSED_SUNDAYS_MIGRATION_ID = "2026-12-closed-sundays";
+
+/** Opening hours change: Monday to Saturday 2-8 PM, closed on Sundays. */
+export async function setClosedSundays(db: Firestore, { apply, log = () => {} }: SyncOptions) {
+  let changes = 0;
+  const hours = DEFAULT_SETTINGS.openingHours;
+  const targets = [
+    db.collection(C.settings).doc(SETTINGS_DOC_ID),
+    db.collection(C.branches).doc(DEFAULT_BRANCH_ID),
+  ];
+  for (const ref of targets) {
+    const snap = await ref.get();
+    if (!snap.exists || JSON.stringify(snap.data()?.openingHours) === JSON.stringify(hours)) continue;
+    changes += 1;
+    log(`  ${ref.path}: openingHours -> Monday to Saturday, closed Sunday`);
+    if (apply) await ref.set({ openingHours: hours, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+  }
+  const faq = DEFAULT_FAQS.find((f) => f.id === "f10");
+  const faqRef = db.collection(C.faqs).doc("f10");
+  const faqSnap = await faqRef.get();
+  if (faq && faqSnap.exists && faqSnap.data()?.answer !== faq.answer) {
+    changes += 1;
+    log("  FAQ f10: answer updated");
+    if (apply) await faqRef.set({ answer: faq.answer, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+  }
+  return changes;
+}

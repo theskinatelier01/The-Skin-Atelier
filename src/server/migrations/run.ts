@@ -7,7 +7,9 @@ import {
   HIDE_PLACEHOLDERS_MIGRATION_ID,
   hidePlaceholderTestimonials,
   runGoogleProfileSync,
+  setClosedSundays,
   setNewTreatmentImages,
+  CLOSED_SUNDAYS_MIGRATION_ID,
   TREATMENT_IMAGES_MIGRATION_ID,
 } from "./google-profile-sync";
 
@@ -23,6 +25,7 @@ const PENDING: Migration[] = [
   { id: GOOGLE_SYNC_MIGRATION_ID, run: runGoogleProfileSync },
   { id: HIDE_PLACEHOLDERS_MIGRATION_ID, run: hidePlaceholderTestimonials },
   { id: TREATMENT_IMAGES_MIGRATION_ID, run: setNewTreatmentImages },
+  { id: CLOSED_SUNDAYS_MIGRATION_ID, run: setClosedSundays },
 ];
 
 /**

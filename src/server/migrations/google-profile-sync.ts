@@ -212,3 +212,32 @@ export async function hidePlaceholderTestimonials(db: Firestore, { apply, log = 
   }
   return changes;
 }
+
+export const TREATMENT_IMAGES_MIGRATION_ID = "2026-12-new-treatment-images";
+
+/** Placeholder images the five new treatments started with. */
+const PLACEHOLDER_COVERS: Record<string, string> = {
+  "medi-facial": "/images/services/hydrafacial-2.webp",
+  "bb-glow": "/images/services/skin-rejuvenation.webp",
+  "dark-circles": "/images/services/meso-treatments.webp",
+  "stretch-marks": "/images/services/meso-microneedling.webp",
+  "microdermabrasion-dermaplaning": "/images/services/chemical-peels.webp",
+};
+
+/**
+ * Gives the five new treatments their own photos. Only replaces a cover that
+ * is still the original placeholder, so an image chosen in the admin stays.
+ */
+export async function setNewTreatmentImages(db: Firestore, { apply, log = () => {} }: SyncOptions) {
+  let changes = 0;
+  for (const [id, placeholder] of Object.entries(PLACEHOLDER_COVERS)) {
+    const wanted = DEFAULT_SERVICES.find((s) => s.id === id)?.coverImageUrl;
+    const ref = db.collection(C.services).doc(id);
+    const snap = await ref.get();
+    if (!wanted || !snap.exists || snap.data()?.coverImageUrl !== placeholder) continue;
+    changes += 1;
+    log(`  ${id}: ${placeholder} -> ${wanted}`);
+    if (apply) await ref.set({ coverImageUrl: wanted, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+  }
+  return changes;
+}

@@ -1,23 +1,43 @@
-import { FieldValue } from "firebase-admin/firestore";
+import { FieldValue, type Firestore } from "firebase-admin/firestore";
 
 import { adminDb, isAdminConfigured } from "@/lib/firebase/admin";
 
-import { GOOGLE_SYNC_MIGRATION_ID, runGoogleProfileSync } from "./google-profile-sync";
+import {
+  GOOGLE_SYNC_MIGRATION_ID,
+  HIDE_PLACEHOLDERS_MIGRATION_ID,
+  hidePlaceholderTestimonials,
+  runGoogleProfileSync,
+} from "./google-profile-sync";
 
 const MIGRATIONS = "migrations";
 
+type Migration = {
+  id: string;
+  run: (db: Firestore, options: { apply: boolean; log: (line: string) => void }) => Promise<number>;
+};
+
+/** Applied in order, each once per database. Append new ones; never reorder. */
+const PENDING: Migration[] = [
+  { id: GOOGLE_SYNC_MIGRATION_ID, run: runGoogleProfileSync },
+  { id: HIDE_PLACEHOLDERS_MIGRATION_ID, run: hidePlaceholderTestimonials },
+];
+
 /**
- * Applies the content migration once per database. The marker document is
- * created with `create()`, which fails if it already exists, so when several
- * server instances start together only one of them runs it. If the run fails
- * the marker is removed and the next server start tries again.
+ * Applies each migration once per database. The marker document is created
+ * with `create()`, which fails if it already exists, so when several server
+ * instances start together only one of them runs it. If a run fails its
+ * marker is removed and the next server start tries again.
  */
 export async function runPendingMigrations() {
   if (!isAdminConfigured) return;
-
   const db = adminDb();
-  const marker = db.collection(MIGRATIONS).doc(GOOGLE_SYNC_MIGRATION_ID);
+  for (const migration of PENDING) {
+    await runOnce(db, migration);
+  }
+}
 
+async function runOnce(db: Firestore, migration: Migration) {
+  const marker = db.collection(MIGRATIONS).doc(migration.id);
   try {
     await marker.create({ status: "running", startedAt: FieldValue.serverTimestamp() });
   } catch {
@@ -26,12 +46,12 @@ export async function runPendingMigrations() {
 
   const lines: string[] = [];
   try {
-    const changes = await runGoogleProfileSync(db, { apply: true, log: (line) => lines.push(line) });
+    const changes = await migration.run(db, { apply: true, log: (line) => lines.push(line) });
     await marker.set(
       { status: "done", changes, log: lines.join("\n").slice(0, 50_000), finishedAt: FieldValue.serverTimestamp() },
       { merge: true },
     );
-    console.log(`[migrations] ${GOOGLE_SYNC_MIGRATION_ID}: ${changes} changes applied`);
+    console.log(`[migrations] ${migration.id}: ${changes} changes applied`);
   } catch (error) {
     await marker.delete().catch(() => undefined);
     throw error;

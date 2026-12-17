@@ -174,3 +174,41 @@ export async function runGoogleProfileSync(db: Firestore, { apply, log = () => {
   await syncFaq();
   return changes;
 }
+
+/** Names used by the placeholder testimonials, including later admin renames. */
+const PLACEHOLDER_NAMES = new Set([
+  "Ayesha Rahman", "Sara Tariq", "Sara", "Fatima Hassan", "Zara Malik", "Noor Sheikh", "Maha Khan",
+  "Mahnoor A.", "Zainab K.", "Fatima R.", "Hassan M.", "Ayesha S.", "Sana T.",
+]);
+
+export const HIDE_PLACEHOLDERS_MIGRATION_ID = "2026-12-hide-placeholder-reviews";
+
+/**
+ * Hides placeholder testimonials matched by name, for records whose IDs
+ * differ from the seeded ones, and makes sure the real Google reviews are
+ * present and visible.
+ */
+export async function hidePlaceholderTestimonials(db: Firestore, { apply, log = () => {} }: SyncOptions) {
+  let changes = 0;
+  const real = new Set(DEFAULT_TESTIMONIALS.map((t) => t.id));
+  const visible = await db.collection(C.testimonials).where("isVisible", "==", true).get();
+  for (const doc of visible.docs) {
+    const name = String(doc.get("authorName") ?? "").trim();
+    if (!real.has(doc.id) && PLACEHOLDER_NAMES.has(name)) {
+      changes += 1;
+      log(`  hide placeholder: ${name} (${doc.id})`);
+      if (apply) await doc.ref.set({ isVisible: false, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    }
+  }
+  for (const testimonial of DEFAULT_TESTIMONIALS) {
+    const { id, ...data } = testimonial;
+    const ref = db.collection(C.testimonials).doc(id);
+    const snap = await ref.get();
+    if (!snap.exists) {
+      changes += 1;
+      log(`  add Google review: ${testimonial.authorName}`);
+      if (apply) await ref.set({ ...data, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+    }
+  }
+  return changes;
+}

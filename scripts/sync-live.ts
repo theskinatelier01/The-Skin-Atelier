@@ -23,7 +23,7 @@ import { getFirestore } from "firebase-admin/firestore";
 config({ path: ".env.local" });
 config({ path: ".env" });
 
-import { runGoogleProfileSync } from "../src/server/migrations/google-profile-sync";
+import { hidePlaceholderTestimonials, runGoogleProfileSync } from "../src/server/migrations/google-profile-sync";
 
 const APPLY = process.argv.includes("--apply");
 const projectId = process.env.FIREBASE_PROJECT_ID ?? process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
@@ -48,7 +48,10 @@ async function main() {
   console.log(`\nProject: ${projectId}`);
   console.log(APPLY ? "Applying changes..." : "Dry run - nothing will be written. Add --apply to make these changes.");
 
-  const changes = await runGoogleProfileSync(db, { apply: APPLY, log: (line) => console.log(line) });
+  const log = (line: string) => console.log(line);
+  const changes =
+    (await runGoogleProfileSync(db, { apply: APPLY, log })) +
+    (await hidePlaceholderTestimonials(db, { apply: APPLY, log }));
 
   console.log(
     `\n${changes} change${changes === 1 ? "" : "s"} ${APPLY ? "applied" : "found"}.` +

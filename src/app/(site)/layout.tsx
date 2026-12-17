@@ -2,7 +2,7 @@ import { SiteHeader } from "@/components/public/site-header";
 import { SiteFooter } from "@/components/public/site-footer";
 import { WhatsAppFab } from "@/components/public/whatsapp-fab";
 import { getMenus, getSettings } from "@/lib/cms/queries";
-import { localBusinessSchema } from "@/lib/seo/schema";
+import { localBusinessSchema, serializeJsonLd } from "@/lib/seo/schema";
 
 /**
  * Public website shell.
@@ -20,7 +20,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <script
         type="application/ld+json"
         // Serialised from our own settings document; no visitor input reaches it.
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessSchema(settings)) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(localBusinessSchema(settings)) }}
       />
 
       <SiteHeader

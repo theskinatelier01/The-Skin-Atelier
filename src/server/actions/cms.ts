@@ -512,6 +512,9 @@ export async function saveSettings(
 
     if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error) };
 
+    const openingHours = readOpeningHours(formData);
+    if (typeof openingHours === "string") return { ok: false, errors: { openingHours } };
+
     const ref = adminDb().collection(C.settings).doc(SETTINGS_DOC_ID);
     const before = (await ref.get()).data();
 
@@ -535,6 +538,7 @@ export async function saveSettings(
           youtube: String(formData.get("socialYoutube") ?? "").trim(),
         },
         googleReviewUrl: String(formData.get("googleReviewUrl") ?? "").trim(),
+        ...(openingHours ? { openingHours } : {}),
         updatedAt: FieldValue.serverTimestamp(),
         updatedBy: ctx.uid,
       },
@@ -556,4 +560,25 @@ export async function saveSettings(
   } catch (error) {
     return toActionResult(error, "The settings could not be saved.");
   }
+}
+
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/**
+ * Reads the seven opening-hours rows from the settings form. Returns null when
+ * the form has no hours fields (an older client), or an error message.
+ */
+function readOpeningHours(formData: FormData) {
+  if (!formData.has("hours-1-open")) return null;
+  const hours = [];
+  for (let day = 0; day < 7; day += 1) {
+    const open = String(formData.get(`hours-${day}-open`) ?? "").trim();
+    const close = String(formData.get(`hours-${day}-close`) ?? "").trim();
+    const closed = formData.get(`hours-${day}-closed`) === "on";
+    if (!closed && (!TIME.test(open) || !TIME.test(close) || open >= close)) {
+      return "Each open day needs an opening time before its closing time.";
+    }
+    hours.push({ day, open: open || "14:00", close: close || "20:00", closed });
+  }
+  return hours;
 }

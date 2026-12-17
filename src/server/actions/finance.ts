@@ -297,6 +297,11 @@ export async function recordPayment(input: {
       const invoice = snap.data() as Invoice;
       if (invoice.status === "Void") return { error: "This invoice has been voided." };
 
+      // Firestore needs every read in a transaction to happen before any write,
+      // so the patient is read here rather than next to its update below.
+      const patientRef = adminDb().collection(C.patients).doc(invoice.patientId);
+      const patientSnap = await tx.get(patientRef);
+
       const delta = input.isRefund ? -input.amount : input.amount;
       const newPaid = round(invoice.amountPaid + delta);
 
@@ -340,8 +345,6 @@ export async function recordPayment(input: {
       });
 
       // Keep the patient's outstanding balance in step.
-      const patientRef = adminDb().collection(C.patients).doc(invoice.patientId);
-      const patientSnap = await tx.get(patientRef);
       if (patientSnap.exists) {
         const stats = (patientSnap.data()?.stats ?? {}) as {
           totalSpend?: number;

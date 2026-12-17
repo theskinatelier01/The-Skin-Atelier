@@ -26,8 +26,16 @@ service cloud.firestore {
       return request.auth.token.role;
     }
 
+    // The role claim outlives a deactivation, so every staff check also
+    // confirms the user record is still active. The app itself reads and
+    // writes through the Admin SDK, so this get() only runs for direct SDK use.
+    function isActiveUser() {
+      return signedIn()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('isActive', true) != false;
+    }
+
     function hasRole(roles) {
-      return signedIn() && role() in roles;
+      return signedIn() && role() in roles && isActiveUser();
     }
 
     function isSuperAdmin() {
@@ -61,7 +69,7 @@ service cloud.firestore {
 
     // Any authenticated staff member.
     function isStaff() {
-      return signedIn() && role() != null;
+      return signedIn() && role() != null && isActiveUser();
     }
 
     // Soft-deleted documents are invisible to reads.
@@ -156,8 +164,10 @@ service cloud.firestore {
                       && resource.data.consentStatus == 'Granted'
                       && notDeleted(resource.data))
                      || isStaff();
-      allow create, update: if isClinical() || isAdmin();
-      // Only an admin may flip a case into a published state.
+      // Cases are created, approved and published only by server actions, which
+      // check consent and the approve permission. A direct client write could
+      // otherwise set publicationStatus/consentStatus and skip both checks.
+      allow create, update: if false;
       allow delete: if isAdmin();
     }
 
@@ -166,18 +176,10 @@ service cloud.firestore {
     // =========================================================================
 
     match /appointmentRequests/{id} {
-      // A visitor may submit a booking request but never read any back, and
-      // may only create it in the 'New' state with no staff-only fields set.
-      allow create: if request.resource.data.status == 'New'
-                    && request.resource.data.fullName is string
-                    && request.resource.data.fullName.size() > 1
-                    && request.resource.data.fullName.size() < 120
-                    && request.resource.data.phone is string
-                    && request.resource.data.phone.size() >= 7
-                    && request.resource.data.phone.size() <= 20
-                    && !('handledBy' in request.resource.data)
-                    && !('appointmentId' in request.resource.data)
-                    && !('internalNotes' in request.resource.data);
+      // Visitors submit through the booking server action, which validates,
+      // rate-limits and checks the honeypot. A direct create would skip all
+      // three, so the client SDK may not create requests at all.
+      allow create: if false;
       allow read, update, delete: if isReception();
     }
 
@@ -261,8 +263,8 @@ service cloud.firestore {
 
     match /stockMovements/{id} {
       allow read: if isInventory() || isAdmin() || isFinance();
-      // Movements are an immutable ledger; corrections are new entries.
-      allow create: if isStaff();
+      // Movements are an immutable ledger written only by server actions.
+      allow create: if false;
       allow update, delete: if false;
     }
 
@@ -336,7 +338,7 @@ service cloud.firestore {
 
     match /notifications/{id} {
       allow read: if isStaff();
-      allow create: if isStaff();
+      allow create: if false; // raised by server actions only
       // Staff may only ever mark a notification as read for themselves.
       allow update: if isStaff()
                     && request.resource.data.diff(resource.data).affectedKeys()
@@ -362,8 +364,8 @@ service cloud.firestore {
     // Append-only. No role, including SUPER_ADMIN, may rewrite history.
     match /auditLogs/{id} {
       allow read: if isAdmin();
-      allow create: if isStaff();
-      allow update, delete: if false;
+      // Written by the server only, so staff cannot add invented entries.
+      allow create, update, delete: if false;
     }
 
     // Anything not matched above is denied.

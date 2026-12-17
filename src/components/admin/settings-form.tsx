@@ -18,6 +18,17 @@ import type { ActionResult } from "@/lib/action-result";
  * invoice numbering and the WhatsApp links, so saving revalidates every public
  * route rather than a single page.
  */
+/** Monday first, the way the week reads in Pakistan; `day` follows JS (0 = Sunday). */
+const WEEK = [
+  { day: 1, label: "Monday" },
+  { day: 2, label: "Tuesday" },
+  { day: 3, label: "Wednesday" },
+  { day: 4, label: "Thursday" },
+  { day: 5, label: "Friday" },
+  { day: 6, label: "Saturday" },
+  { day: 0, label: "Sunday" },
+];
+
 export function SettingsForm({ settings }: { settings: ClinicSettings }) {
   const [state, formAction] = useActionState<ActionResult | null, FormData>(saveSettings, null);
 
@@ -91,6 +102,26 @@ export function SettingsForm({ settings }: { settings: ClinicSettings }) {
         />
         <Input name="city" label="City" required defaultValue={settings.city} />
         <Input name="country" label="Country" required defaultValue={settings.country} />
+      </Section>
+
+      <Section
+        title="Opening hours"
+        description="Shown in the footer, on the contact page and in Google's structured data. Keep these the same as your Google Business Profile."
+      >
+        {WEEK.map(({ day, label }) => {
+          const hours = settings.openingHours.find((h) => h.day === day);
+          return (
+            <div key={day} className="grid grid-cols-[7rem_1fr_1fr_auto] items-end gap-3 sm:col-span-2">
+              <span className="pb-2.5 text-sm text-ink">{label}</span>
+              <Input name={`hours-${day}-open`} label="Opens" type="time" defaultValue={hours?.open ?? "14:00"} />
+              <Input name={`hours-${day}-close`} label="Closes" type="time" defaultValue={hours?.close ?? "20:00"} />
+              <Checkbox name={`hours-${day}-closed`} defaultChecked={hours?.closed ?? false} label="Closed" />
+            </div>
+          );
+        })}
+        {state?.errors?.openingHours && (
+          <p className="text-sm text-danger sm:col-span-2">{state.errors.openingHours}</p>
+        )}
       </Section>
 
       <Section

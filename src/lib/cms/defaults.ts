@@ -47,9 +47,9 @@ export const DEFAULT_SETTINGS: ClinicSettings = {
   // Mirrors the Google Business Profile as of December 2026.
   googleRating: 4.8,
   googleReviewCount: 21,
-  // Open every day, 2 PM - 8 PM (matches the Google Business Profile).
+  // Monday to Saturday, 2 PM - 8 PM; closed on Sundays.
   openingHours: [
-    { day: 0, open: "14:00", close: "20:00", closed: false },
+    { day: 0, open: "14:00", close: "20:00", closed: true },
     { day: 1, open: "14:00", close: "20:00", closed: false },
     { day: 2, open: "14:00", close: "20:00", closed: false },
     { day: 3, open: "14:00", close: "20:00", closed: false },
@@ -2409,7 +2409,7 @@ export const DEFAULT_FAQS: Faq[] = [
     id: "f10",
     question: "Where are you located and when are you open?",
     answer:
-      "We are at MXMQ+83H, F-11 Markaz, Islamabad. The clinic is open every day, including Sundays, from 2 PM to 8 PM.",
+      "We are at MXMQ+83H, F-11 Markaz, Islamabad. The clinic is open Monday to Saturday, 2 PM to 8 PM, and closed on Sundays.",
     category: "Clinic",
     displayOrder: 10,
     isVisible: true,
